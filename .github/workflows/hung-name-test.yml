@@ -1,0 +1,61 @@
+name: hung-name-test
+
+# Sandbox only. Question: when a Maven repository host never answers (repo.sovrin.org, pulled in by
+# the POMs of ld-signatures-java / key-formats-java), does pointing that host at 127.0.0.1 let Trivy
+# finish a FULL online scan, and how much does that keep compared with TRIVY_OFFLINE_SCAN?
+on:
+  push:
+    branches: [hung-name-test]
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    name: ${{ matrix.fixture }} / ${{ matrix.mode }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        fixture: [declared-hung-name]
+        mode: [default, offline, blackhole]
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0  # v7.0.0
+
+      - name: Point the hung hostname at 127.0.0.1
+        if: matrix.mode == 'blackhole'
+        run: printf '127.0.0.1 repo.sovrin.org\n::1 repo.sovrin.org\n' | sudo tee -a /etc/hosts
+
+      - name: Start time
+        run: echo "STARTED=$(date -u +%s)" >> "$GITHUB_ENV"
+
+      - name: Trivy fs
+        id: scan
+        continue-on-error: true
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
+        env:
+          TRIVY_OFFLINE_SCAN: ${{ matrix.mode == 'offline' && 'true' || 'false' }}
+        with:
+          scan-type: fs
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          timeout: 7m
+          scan-ref: ${{ matrix.fixture }}
+          exit-code: '0'
+          format: json
+          output: out.json
+
+      - name: Summary
+        if: always()
+        env:
+          OUTCOME: ${{ steps.scan.outcome }}
+          FIXTURE: ${{ matrix.fixture }}
+          MODE: ${{ matrix.mode }}
+        run: |
+          echo "RESULT fixture=$FIXTURE mode=$MODE scan_step=$OUTCOME seconds=$(( $(date -u +%s) - STARTED ))"
+          if [ -s out.json ] && jq empty out.json 2>/dev/null; then
+            echo "RESULT high_critical_findings=$(jq '[.Results[]?.Vulnerabilities[]?] | length' out.json)"
+            echo "RESULT distinct_packages=$(jq '[.Results[]?.Vulnerabilities[]? | .PkgName] | unique | length' out.json)"
+          else
+            echo "RESULT no readable report"
+          fi
