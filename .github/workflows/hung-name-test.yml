@@ -1,6 +1,6 @@
 name: hung-name-test
 
-# Sandbox only. Question: when a Maven repository host never answers (repo.sovrin.org, pulled in by
+# Sandbox only. Question: when a Maven repository host never answers (10.255.255.1.nip.io, pulled in by
 # the POMs of ld-signatures-java / key-formats-java), does pointing that host at 127.0.0.1 let Trivy
 # finish a FULL online scan, and how much does that keep compared with TRIVY_OFFLINE_SCAN?
 on:
@@ -24,7 +24,7 @@ jobs:
 
       - name: Point the hung hostname at 127.0.0.1
         if: matrix.mode == 'blackhole'
-        run: printf '127.0.0.1 repo.sovrin.org\n::1 repo.sovrin.org\n' | sudo tee -a /etc/hosts
+        run: printf '127.0.0.1 10.255.255.1.nip.io\n::1 10.255.255.1.nip.io\n' | sudo tee -a /etc/hosts
 
       - name: Start time
         run: echo "STARTED=$(date -u +%s)" >> "$GITHUB_ENV"
