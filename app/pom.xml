@@ -1,0 +1,19 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-parent</artifactId>
+    <version>2.5.0</version>
+    <relativePath/>
+  </parent>
+  <groupId>test</groupId>
+  <artifactId>hung-repo</artifactId>
+  <version>1.0</version>
+  <repositories>
+    <repository><id>dead</id><url>http://10.255.255.1.nip.io/maven/</url></repository>
+  </repositories>
+  <dependencies>
+    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-web</artifactId></dependency>
+    <dependency><groupId>org.apache.logging.log4j</groupId><artifactId>log4j-core</artifactId><version>2.14.1</version></dependency>
+  </dependencies>
+</project>
