@@ -1,0 +1,37 @@
+name: probe-v3-test
+
+# Sandbox only. Runs the Maven repository check from the pr-gate fix on an ubuntu runner against a
+# pom that declares two hung host names (they resolve, then drop the connection) and a healthy one.
+on:
+  push:
+    branches: [probe-v3-test]
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0  # v7.0.0
+
+      - name: Two hung hosts and a healthy one
+        run: |
+          mkdir case1
+          cd case1
+          printf '%s' '<project xmlns="http://maven.apache.org/POM/4.0.0"><repositories><repository><id>a</id><url>http://10.255.255.1.nip.io/m</url></repository><repository><id>b</id><url>http://10.255.255.2.nip.io/m</url></repository><repository><id>c</id><url>https://repo.maven.apache.org/maven2/</url></repository></repositories></project>' > pom.xml
+          envfile="$RUNNER_TEMP/gh-env"
+          : > "$envfile"
+          start=$(date +%s)
+          GITHUB_ENV="$envfile" EXTRA_REPOS='' python3 "$GITHUB_WORKSPACE/probe_v3_extracted.py"
+          echo "RESULT probe_seconds=$(( $(date +%s) - start ))"
+          echo "RESULT github_env=[$(cat "$envfile")]"
+          echo "--- /etc/hosts tail"
+          tail -6 /etc/hosts
+          echo "--- after the redirect both hung hosts must fail fast"
+          for h in 10.255.255.1.nip.io 10.255.255.2.nip.io; do
+            s=$(date +%s)
+            curl -sS --head --max-time 10 "http://$h/m" > /dev/null 2>&1
+            echo "RESULT curl $h rc=$? seconds=$(( $(date +%s) - s ))"
+          done
+          curl -sS --head --max-time 10 -o /dev/null -w 'RESULT healthy repo http=%{http_code}\n' https://repo.maven.apache.org/maven2/
