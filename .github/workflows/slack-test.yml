@@ -1,0 +1,49 @@
+name: slack-test
+on:
+  push:
+    branches: [slack-test]
+permissions:
+  contents: read
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    env:
+      NASTY: 'feature/a"b: injected: yes'   # a git ref name may contain a double quote
+    steps:
+      - name: OLD style - ref interpolated into the YAML payload
+        id: old
+        continue-on-error: true
+        uses: slackapi/slack-github-action@v3
+        with:
+          webhook: https://postman-echo.com/post
+          webhook-type: incoming-webhook
+          errors: true
+          payload: |
+            text: "repo | ref ${{ env.NASTY }} | actor x"
+
+      - name: NEW style - build the JSON with jq
+        env:
+          MESSAGE: "repo | ref ${{ env.NASTY }} | actor x"
+        run: |
+          jq -n --arg text "$MESSAGE" '{text: $text}' > "$RUNNER_TEMP/slack-payload.json"
+          cat "$RUNNER_TEMP/slack-payload.json"
+
+      - name: NEW style - send it
+        id: new
+        continue-on-error: true
+        uses: slackapi/slack-github-action@v3
+        with:
+          webhook: https://postman-echo.com/post
+          webhook-type: incoming-webhook
+          errors: true
+          payload-file-path: ${{ runner.temp }}/slack-payload.json
+
+      - name: Result
+        if: always()
+        env:
+          OLD: ${{ steps.old.outcome }}
+          NEW: ${{ steps.new.outcome }}
+          NEW_RESPONSE: ${{ steps.new.outputs.response }}
+        run: |
+          echo "RESULT old_style_step=$OLD new_style_step=$NEW"
+          echo "RESULT new_style_response=$NEW_RESPONSE" | cut -c1-600
