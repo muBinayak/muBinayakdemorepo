@@ -1,0 +1,15 @@
+name: gate-call
+on:
+  pull_request:
+permissions: {}
+jobs:
+  pr-gate:
+    permissions:
+      contents: write
+      pull-requests: write
+      security-events: write
+      checks: write
+    uses: Mahesh-Binayak/kattu/.github/workflows/pr-gate.yml@pr-gate-transitive-repos-fork-visibility-android
+    with:
+      SERVICE_LOCATION: '.'
+
