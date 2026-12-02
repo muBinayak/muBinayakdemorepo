@@ -1,0 +1,10 @@
+#!/bin/sh
+# Stub: fails the way a React Native build fails when node_modules is missing.
+f=../node_modules/native-modules-stub/native_modules.gradle
+if [ ! -f "$f" ]; then
+  echo "FAILURE: Build failed with an exception."
+  echo "> Could not read script '$PWD/$f' as it does not exist."
+  exit 1
+fi
+if [ "$1" = "lint" ] && [ -f ./LINT_ALWAYS_FAILS ]; then echo "lint crashed"; exit 3; fi
+echo "stub gradle OK: $*"
