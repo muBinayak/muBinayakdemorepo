@@ -1,0 +1,1 @@
+{ "name": "rn-stub", "version": "1.0.0", "private": true, "dependencies": { "native-modules-stub": "file:./native-modules-stub" } }
