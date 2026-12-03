@@ -36,3 +36,14 @@ jobs:
             echo "RESULT curl $h rc=$rc seconds=$(( $(date +%s) - s ))"
           done
           curl -sS --head --max-time 10 -o /dev/null -w 'RESULT healthy repo http=%{http_code}\n' https://repo.maven.apache.org/maven2/
+
+      - name: A pom declaring another port of Maven Central
+        run: |
+          mkdir case2
+          cd case2
+          printf '%s' '<project xmlns="http://maven.apache.org/POM/4.0.0"><repositories><repository><id>a</id><url>http://repo.maven.apache.org:81/maven2/</url></repository></repositories></project>' > pom.xml
+          envfile="$RUNNER_TEMP/gh-env2"
+          : > "$envfile"
+          GITHUB_ENV="$envfile" EXTRA_REPOS='' python3 "$GITHUB_WORKSPACE/probe_v3_extracted.py"
+          echo "RESULT case2 github_env=[$(cat "$envfile")]"
+          echo "RESULT case2 central_redirected=$(grep -c 'repo.maven.apache.org' /etc/hosts || true)"
